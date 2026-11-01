@@ -22,6 +22,17 @@
     #:defclass-with-helpers
 
     #|----------functions----------|#
+    ;; hash-functions
+    #:hash-values
+    #:hash-keys
+    ;;predicates
+    #:alistp
+    ;; time functions
+    #:timestamp-to-ntp
+    #:utc-alist
+    #:utc-format
+
+    ;; general
     #:assoc-val
     #:bind
     #:bool-val
@@ -50,11 +61,5 @@
     #:string-to-symbol
     #:subseq-after
     #:substr-count
-    ;;predicates
-    #:alistp
-    ;; time functions
-    #:timestamp-to-ntp
-    #:utc-alist
-    #:utc-format
     ))
 

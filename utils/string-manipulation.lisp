@@ -6,7 +6,9 @@
 ;; note - going to modify lambda list when opts is not a list/cons/keyword (excluding nil) to be the output stream
 (defun easy-pprint (opts &rest rest)
   "pprint with but print all arguments with optional postfix, prefix, and separator"
-  (destructuring-bind
+  (let ((opts (if (consp opts) opts
+                  (list :output opts))))
+   (destructuring-bind
     (&key (output *standard-output*)
           (prefix    nil)
           (postfix   #\Newline)
@@ -14,7 +16,7 @@
     opts
     (format output
             (format nil "~@[~A~]~~{~~A~~^~A~~}~@[~A~]" prefix separator postfix)
-            rest)))
+            rest))))
 
 (defun join (sep &rest rest)
   (if rest

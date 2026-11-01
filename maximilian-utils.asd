@@ -13,11 +13,13 @@
                              (:file "time")
                              (:file "predicates")
                              (:file "string-manipulation")
+                             (:file "hash-functions")
                              ;; macros
                              (:file "macros")
                              (:file "struct-macros")
                              (:file "clos-macros")
-                             (:file "memoize")))
+                             (:file "memoize"))
+                )
                (:module "data-structures"
                 :components ((:file "package")
                              (:file "queue"))))
@@ -39,6 +41,7 @@
                              (:file "utils")
                              (:file "utils-split-chars")
                              (:file "utils-case-compare-number")
+                             (:file "utils-hash-functions")
                              (:file "utils-struct-macros")
                              (:file "utils-clos-macros")
                              (:file "utils-memoize")
