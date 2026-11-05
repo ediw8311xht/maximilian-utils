@@ -21,20 +21,54 @@
     (if (consp slot)
         (car slot)
         slot))
+  (defun set-slot-accessors (package accessor-name slots)
+    (mapcar #'(lambda (slot)
+                (if (not (consp slot))
+                    (
+                     (join-symbols-package "-" package accessor-name slot))
+                    
+                    ))
+            slot)))
 
+(let* ((g (list 0 :a 1 :b 2))
+       (h (nthcdr 1 g)))
+  (setf (cadr h) 100)
+  (pprint `(,h ,g))
   )
 
-(defmacro defclass-with-helpers ((name &key export
-                                       with-value
+(defmacro defclass-with-helpers ((name &key 
+                                       (conc-name name)  
+                                       export 
+                                       (accessor-name conc-name)
                                        (value-name 'value)
-                                       (conc-name name))
-                                 (&rest super-classes) (&rest slots) &body options)
+                                       with-value)
+                                 (&rest super-classes) (&rest slots) &body class-options)
+"Creates a class with optional helper methods.
+
+Accessors are set with default name if not defined in slot. Set accessor-name: nil to disable. 
+
+
+Keyword Opts:
+  - ACCESSOR-NAME: set accessor names for slots 
+                   explicitly set with nil to disable automatic accessor names
+
+  - CONC-NAME:  used to define prefix of value methods and accessor methods 
+
+  - VALUE-NAME: postfix of value function. 
+                `CONC-NAME` + `-` + `VALUE-NAME`
+
+  - WITH-VALUE: form to define value for value-function and 
+                when comparing two objects of class using 
+                `CONC-NAME` + ( =, <, >, <=, >=, /= )
+"
 
     (let* ((fn-list   '()) ; functions to define
            (to-export '()) ; symbols to export
-           (package (or (symbol-package name) *package*))
-           (slot-names (mapcar #'extract-slot-name slots))
-           (val-method-name  (join-symbols-package "-" package conc-name value-name))
+           (package         (or (symbol-package name) *package*))
+           (slots           (when accessor-name
+                              (set-slot-accessors package accessor-name slots)))
+           (slot-names      (mapcar #'extract-slot-name slots))
+           (val-method-name (join-symbols-package "-" package conc-name value-name))
            )
       (when export (push name to-export))
       (when with-value
@@ -48,7 +82,7 @@
                          (make-val-compare-method method-name val-method-name name fn))
                    (when export (push method-name to-export)))))
       `(progn
-         (defclass ,name (,@super-classes) (,@slots) ,@options)
+         (defclass ,name (,@super-classes) (,@slots) ,@class-options)
          ,@(reverse fn-list)
          ,(when (and export to-export)
             ;`(export ',(reverse to-export))
