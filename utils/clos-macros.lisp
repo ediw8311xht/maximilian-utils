@@ -21,20 +21,16 @@
     (if (consp slot)
         (car slot)
         slot))
-  (defun set-slot-accessors (package accessor-name slots)
+  (defun set-slot-accessors (package accessor-name class-slots)
     (mapcar #'(lambda (slot)
-                (if (not (consp slot))
-                    (
-                     (join-symbols-package "-" package accessor-name slot))
-                    
-                    ))
-            slot)))
-
-(let* ((g (list 0 :a 1 :b 2))
-       (h (nthcdr 1 g)))
-  (setf (cadr h) 100)
-  (pprint `(,h ,g))
-  )
+                (if (consp slot) 
+                    (if (not (getf (cdr slot) :accessor)) 
+                        (append slot 
+                                (list :accessor (join-symbols-package "-" package accessor-name (car slot))))
+                        slot)
+                    (cons slot 
+                          (list :accessor (join-symbols-package "-" package accessor-name slot)))))
+            class-slots)))
 
 (defmacro defclass-with-helpers ((name &key 
                                        (conc-name name)  
@@ -49,11 +45,9 @@ Accessors are set with default name if not defined in slot. Set accessor-name: n
 
 
 Keyword Opts:
-  - ACCESSOR-NAME: set accessor names for slots 
-                   explicitly set with nil to disable automatic accessor names
-
   - CONC-NAME:  used to define prefix of value methods and accessor methods 
-
+  - ACCESSOR-NAME: set accessor names for slots 
+                   set to nil to disable automatic accessor names
   - VALUE-NAME: postfix of value function. 
                 `CONC-NAME` + `-` + `VALUE-NAME`
 
@@ -70,7 +64,9 @@ Keyword Opts:
            (slot-names      (mapcar #'extract-slot-name slots))
            (val-method-name (join-symbols-package "-" package conc-name value-name))
            )
-      (when export (push name to-export))
+
+      (when export 
+        (push name to-export))
       (when with-value
         (mapc #'(lambda (x) (push x fn-list))
               (make-val-method val-method-name name with-value slot-names))
@@ -81,11 +77,10 @@ Keyword Opts:
                    (mapc #'(lambda (x) (push x fn-list))
                          (make-val-compare-method method-name val-method-name name fn))
                    (when export (push method-name to-export)))))
-      `(progn
+      `(prog1
          (defclass ,name (,@super-classes) (,@slots) ,@class-options)
          ,@(reverse fn-list)
          ,(when (and export to-export)
             ;`(export ',(reverse to-export))
             `(export ',(reverse to-export)))
-
          )))
