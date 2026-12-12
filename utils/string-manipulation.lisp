@@ -5,7 +5,16 @@
 
 ;; note - going to modify lambda list when opts is not a list/cons/keyword (excluding nil) to be the output stream
 (defun easy-pprint (opts &rest rest)
-  "pprint with but print all arguments with optional postfix, prefix, and separator"
+"pprint with but print all arguments with optional postfix, prefix, and separator
+
+Syntax:
+  easy-pprint opts &rest rest => result
+Arguments:
+  opts    ::= output | options
+  options ::= ([[:output output | :prefix prefix | :postfix postfix | :separator separator]])
+Ouptut:
+  result  ::= nil | string
+"
   (let ((opts (if (consp opts) opts
                   (list :output opts))))
    (destructuring-bind
