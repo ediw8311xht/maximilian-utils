@@ -59,8 +59,9 @@ Keyword Opts:
     (let* ((fn-list   '()) ; functions to define
            (to-export '()) ; symbols to export
            (package         (or (symbol-package name) *package*))
-           (slots           (when accessor-name
-                              (set-slot-accessors package accessor-name slots)))
+           (slots           (if accessor-name
+                                (set-slot-accessors package accessor-name slots)
+                                slots))
            (slot-names      (mapcar #'extract-slot-name slots))
            (val-method-name (join-symbols-package "-" package conc-name value-name))
            )
