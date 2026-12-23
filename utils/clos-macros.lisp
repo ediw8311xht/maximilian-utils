@@ -23,13 +23,13 @@
         slot))
   (defun set-slot-accessors (package accessor-name class-slots)
     (mapcar #'(lambda (slot)
-                (if (consp slot) 
-                    (if (not (getf (cdr slot) :accessor)) 
-                        (append slot 
-                                (list :accessor (join-symbols-package "-" package accessor-name (car slot))))
-                        slot)
-                    (cons slot 
-                          (list :accessor (join-symbols-package "-" package accessor-name slot)))))
+                (let ((slot (if (consp slot) 
+                                slot 
+                                (list slot))))
+                  (unless (getf (cdr slot) :accessor)
+                    (setf (getf (cdr slot) :accessor) 
+                          (join-symbols-package "-" package accessor-name (car slot))))
+                  slot))
             class-slots)))
 
 (defmacro defclass-with-helpers ((name &key 
@@ -56,8 +56,9 @@ Keyword Opts:
                 `CONC-NAME` + ( =, <, >, <=, >=, /= )
 "
 
-    (let* ((fn-list   '()) ; functions to define
-           (to-export '()) ; symbols to export
+    (let* ((generic-list '()) ; generics
+           (method-list  '()) ; methods
+           (to-export    '()) ; symbols to export
            (package         (or (symbol-package name) *package*))
            (slots           (if accessor-name
                                 (set-slot-accessors package accessor-name slots)
@@ -69,19 +70,21 @@ Keyword Opts:
       (when export 
         (push name to-export))
       (when with-value
-        (mapc #'(lambda (x) (push x fn-list))
-              (make-val-method val-method-name name with-value slot-names))
+        (destructuring-bind (generic method) (make-val-method val-method-name name with-value slot-names)
+          (push generic generic-list)
+          (push method method-list))
         (when export (push val-method-name to-export))
 
         (loop for fn in '(= < > <= >= /=)
               do (let ((method-name (join-symbols-package "" package conc-name fn)))
-                   (mapc #'(lambda (x) (push x fn-list))
-                         (make-val-compare-method method-name val-method-name name fn))
+                   (destructuring-bind (generic method) (make-val-compare-method method-name val-method-name name fn)
+                     (push generic generic-list)
+                     (push method method-list))
                    (when export (push method-name to-export)))))
       `(prog1
          (defclass ,name (,@super-classes) (,@slots) ,@class-options)
-         ,@(reverse fn-list)
+         ,@(reverse generic-list)
+         ,@(reverse method-list)
          ,(when (and export to-export)
             ;`(export ',(reverse to-export))
-            `(export ',(reverse to-export)))
-         )))
+            `(export ',(reverse to-export))))))

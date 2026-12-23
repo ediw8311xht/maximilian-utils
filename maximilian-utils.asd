@@ -3,7 +3,7 @@
   :description "Various utility functions and macros."
   :author "Maximilian Ballard"
   :license "GPLv3"
-  :version "2.3.1"
+  :version "2.3.2"
   :depends-on ("uiop")
   :serial t
   :components ((:module "utils"
